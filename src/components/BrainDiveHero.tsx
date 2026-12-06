@@ -13,7 +13,7 @@ const STEP_ORDER: Record<BuildStep, number> = {
   headline: 2,
   subcopy: 3,
   actions: 4,
-  done: 5,
+  hero_done: 5,
 };
 
 export function BrainDiveHero({ heroDive, buildStep }: BrainDiveHeroProps) {

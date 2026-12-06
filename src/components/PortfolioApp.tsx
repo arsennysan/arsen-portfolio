@@ -6,20 +6,36 @@ import { ArrowUpRight, Check, Copy, RotateCcw } from "lucide-react";
 import { CAPABILITIES, PROJECTS, type Project } from "@/data/projects";
 import { SmoothBrainStage } from "./SmoothBrainStage";
 import { ClipPathIntroReveal } from "./ClipPathIntroReveal";
-import { AgenticBuildOverlay, type BuildStep } from "./AgenticHeroBuild";
+import {
+  AgenticSwarmOverlay,
+  type SectionBuildState,
+} from "./AgenticHeroBuild";
 import { BrainDiveHero } from "./BrainDiveHero";
 import { CylinderWorksCarousel } from "./CylinderWorksCarousel";
 import { ProjectModal } from "./ProjectModal";
 
+const INITIAL_BUILD_STATE: SectionBuildState = {
+  heroStep: "idle",
+  worksBuilt: false,
+  worksBuilding: false,
+  aboutBuilt: false,
+  aboutBuilding: false,
+  contactBuilt: false,
+  contactBuilding: false,
+  allDone: false,
+};
+
 export function PortfolioApp() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [activeWork, setActiveWork] = useState<Project>(PROJECTS[0]);
+  const [activeWorkIdx, setActiveWorkIdx] = useState(0);
   const [copied, setCopied] = useState(false);
 
-  // Intro choreography state: 1) Clip-Path Reveal -> 2) Agentic Build -> 3) Done
+  // Intro & Full-Site Agent Swarm state
   const [introKey, setIntroKey] = useState(0);
   const [revealDone, setRevealDone] = useState(false);
-  const [buildStep, setBuildStep] = useState<BuildStep>("idle");
+  const [buildState, setBuildState] =
+    useState<SectionBuildState>(INITIAL_BUILD_STATE);
 
   const [stageInfo, setStageInfo] = useState({
     heroDive: 0,
@@ -38,14 +54,15 @@ export function PortfolioApp() {
     setRevealDone(true);
   }, []);
 
-  const handleBuildComplete = useCallback(() => {
-    setBuildStep("done");
+  const handleActiveWorkChange = useCallback((project: Project, idx: number) => {
+    setActiveWork(project);
+    setActiveWorkIdx(idx);
   }, []);
 
   const handleReplayIntro = () => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     setRevealDone(false);
-    setBuildStep("idle");
+    setBuildState(INITIAL_BUILD_STATE);
     setIntroKey((k) => k + 1);
   };
 
@@ -69,22 +86,6 @@ export function PortfolioApp() {
     };
   }, []);
 
-  useEffect(() => {
-    const nodes = document.querySelectorAll(".reveal-section");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-    nodes.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText("arsennysan2004@gmail.com");
@@ -95,9 +96,10 @@ export function PortfolioApp() {
     }
   };
 
-  const navVisible = buildStep !== "idle";
-  const navSelected = buildStep === "nav";
-  const badgeVisible = buildStep === "actions" || buildStep === "done";
+  const navVisible = buildState.heroStep !== "idle";
+  const navSelected = buildState.heroStep === "nav";
+  const badgeVisible =
+    buildState.heroStep === "actions" || buildState.heroStep === "hero_done";
 
   return (
     <div className="relative min-h-screen bg-[#050506] text-[#F5F5F7]">
@@ -107,12 +109,13 @@ export function PortfolioApp() {
         onRevealComplete={handleRevealComplete}
       />
 
-      {/* 2. Agentic Build Cursor Swarm -> assembles Hero UI right after Reveal */}
-      <AgenticBuildOverlay
-        key={`build-${introKey}`}
+      {/* 2. 7-Cursor Full-Site Agent Swarm -> builds Hero, Works, About & Contact as you scroll */}
+      <AgenticSwarmOverlay
+        key={`swarm-${introKey}`}
         active={revealDone}
-        onStepChange={setBuildStep}
-        onComplete={handleBuildComplete}
+        sectionIndex={stageInfo.sectionIndex}
+        activeProjectIndex={activeWorkIdx}
+        onStateChange={setBuildState}
       />
 
       {/* Smooth Dual-Layer HD Studio Brain (Variant B -> Variant C, natural pink, zero blur) */}
@@ -121,7 +124,7 @@ export function PortfolioApp() {
         onStageUpdate={handleStageUpdate}
       />
 
-      {/* Restrained Studio Header (assembled first by Layout agent cursor) */}
+      {/* Restrained Studio Header */}
       <header
         className={`fixed inset-x-0 top-0 z-30 border-b border-white/[0.07] bg-[#050506]/85 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           navVisible
@@ -189,7 +192,7 @@ export function PortfolioApp() {
         </div>
       </header>
 
-      {/* Quiet Anatomical Region Indicator (bottom-right, clean & zero blur) */}
+      {/* Quiet Anatomical Region Indicator */}
       <div
         aria-live="polite"
         className={`pointer-events-none fixed bottom-5 right-6 z-20 hidden items-center gap-2 rounded-full border border-white/[0.1] bg-[#070709]/90 px-3.5 py-1.5 text-[11px] text-[#C8B9BC] transition-all duration-500 sm:inline-flex ${
@@ -202,20 +205,40 @@ export function PortfolioApp() {
 
       <main className="relative z-10">
         {/* ACT I: Brain Hero & Smooth Zoom into Cerebral Cortex */}
-        <BrainDiveHero heroDive={stageInfo.heroDive} buildStep={buildStep} />
+        <BrainDiveHero
+          heroDive={stageInfo.heroDive}
+          buildStep={buildState.heroStep}
+        />
 
         {/* ACT II: 3D Tilted Cylinder Carousel for Works */}
         <CylinderWorksCarousel
           onSelectProject={setSelectedProject}
-          onActiveProjectChange={setActiveWork}
+          onActiveProjectChange={handleActiveWorkChange}
+          isBuilding={buildState.worksBuilding}
+          isBuilt={buildState.worksBuilt || buildState.allDone}
         />
 
-        {/* ACT III: Deep Sulcus — About & Capabilities */}
+        {/* ACT III: Deep Sulcus — About & Capabilities (assembled live by 7 agents!) */}
         <section
           id="about"
-          className="reveal-section mx-auto max-w-[1320px] px-6 py-24 sm:px-10 sm:py-32"
+          className="mx-auto max-w-[1320px] px-6 py-24 sm:px-10 sm:py-32"
         >
-          <div className="rounded-2xl border border-white/[0.09] bg-[#070709]/82 p-8 sm:p-12">
+          <div
+            className={`relative rounded-2xl border bg-[#070709]/84 p-8 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-12 ${
+              buildState.aboutBuilt || buildState.aboutBuilding || buildState.allDone
+                ? "translate-y-0 opacity-100"
+                : "translate-y-6 opacity-20"
+            } ${
+              buildState.aboutBuilding
+                ? "border-[#E5A49F]/70 outline outline-1 outline-dashed outline-[#E5A49F]/55 outline-offset-6"
+                : "border-white/[0.09]"
+            }`}
+          >
+            {buildState.aboutBuilding && (
+              <span className="pointer-events-none absolute -top-6 left-4 rounded bg-[#E5A49F] px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506]">
+                About / Capabilities Grid
+              </span>
+            )}
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
               <div className="lg:col-span-5">
                 <p className="text-xs tracking-[0.16em] text-[#A89A9D] uppercase">
@@ -241,8 +264,16 @@ export function PortfolioApp() {
                 </p>
 
                 <div className="mt-12 grid grid-cols-1 gap-8 border-t border-white/[0.09] pt-10 sm:grid-cols-3">
-                  {CAPABILITIES.map((cap) => (
-                    <div key={cap.title}>
+                  {CAPABILITIES.map((cap, idx) => (
+                    <div
+                      key={cap.title}
+                      className={`rounded-lg transition-all duration-500 ${
+                        buildState.aboutBuilding
+                          ? "outline outline-1 outline-dashed outline-white/25 outline-offset-4"
+                          : ""
+                      }`}
+                      style={{ transitionDelay: `${idx * 90}ms` }}
+                    >
                       <h3 className="text-sm font-medium text-[#F5F5F7]">
                         {cap.title}
                       </h3>
@@ -259,12 +290,27 @@ export function PortfolioApp() {
           </div>
         </section>
 
-        {/* ACT IV: Whole Brain Exterior Pull-Back — Contact */}
+        {/* ACT IV: Contact — final section assembled before the 7 agents retire! */}
         <footer
           id="contact"
-          className="reveal-section mx-auto flex min-h-[76vh] max-w-[1320px] flex-col justify-end px-6 pb-16 pt-24 sm:px-10"
+          className="mx-auto flex min-h-[76vh] max-w-[1320px] flex-col justify-end px-6 pb-16 pt-24 sm:px-10"
         >
-          <div className="rounded-2xl border border-white/[0.09] bg-[#070709]/82 p-8 sm:p-12">
+          <div
+            className={`relative rounded-2xl border bg-[#070709]/84 p-8 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-12 ${
+              buildState.contactBuilt || buildState.contactBuilding || buildState.allDone
+                ? "translate-y-0 opacity-100"
+                : "translate-y-6 opacity-20"
+            } ${
+              buildState.contactBuilding
+                ? "border-[#E5A49F]/70 outline outline-1 outline-dashed outline-[#E5A49F]/55 outline-offset-6"
+                : "border-white/[0.09]"
+            }`}
+          >
+            {buildState.contactBuilding && (
+              <span className="pointer-events-none absolute -top-6 left-4 rounded bg-[#A9D4C5] px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506]">
+                Footer / Contact · Finalizing
+              </span>
+            )}
             <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
               <div>
                 <p className="text-xs tracking-[0.16em] text-[#A89A9D] uppercase">

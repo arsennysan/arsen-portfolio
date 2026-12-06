@@ -6,11 +6,13 @@ import { PROJECTS, type Project } from "@/data/projects";
 
 interface CylinderWorksCarouselProps {
   onSelectProject: (project: Project) => void;
-  onActiveProjectChange: (project: Project) => void;
+  onActiveProjectChange: (project: Project, index: number) => void;
+  isBuilding?: boolean;
+  isBuilt?: boolean;
 }
 
 const COUNT = PROJECTS.length; // 6 projects
-const STEP_DEG = 34; // Gentle arc on a giant 3D cylinder so flanking cards stay legible like the reference
+const STEP_DEG = 34;
 
 function clampIndex(idx: number): number {
   return Math.max(0, Math.min(COUNT - 1, idx));
@@ -18,14 +20,15 @@ function clampIndex(idx: number): number {
 
 /**
  * 3D Tilted Cylinder Carousel:
- * - Cards are bent around a large 3D tilted cylinder (perspective + rotateX tilt + rotateY ring)
- * - Scrolling vertically through #works smoothly spins the cylinder across all 6 projects
- * - Also supports pointer dragging, clicking any side card, arrow controls, and direct index jumps
- * - Automatically syncs the active front-center project with SmoothBrainStage
+ * - Responsive viewport-safe height (`min(360px, 46vh)`) so the 3D tilted cards NEVER collide
+ *   with the header or the bottom project selector strip on any laptop/desktop screen.
+ * - Scroll vertically through #works, drag horizontally, click side cards, or use controls.
  */
 export function CylinderWorksCarousel({
   onSelectProject,
   onActiveProjectChange,
+  isBuilding = false,
+  isBuilt = true,
 }: CylinderWorksCarouselProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const cylinderRef = useRef<HTMLDivElement>(null);
@@ -34,12 +37,11 @@ export function CylinderWorksCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
-  // Continuous rotation state in degrees (no React re-renders per frame!)
   const scrollAngleRef = useRef(0);
   const manualOffsetRef = useRef(0);
   const curAngleRef = useRef(0);
   const lastActiveRef = useRef(0);
-  const radiusRef = useRef(960);
+  const radiusRef = useRef(920);
 
   const dragStartX = useRef(0);
   const dragStartOffset = useRef(0);
@@ -53,9 +55,9 @@ export function CylinderWorksCarousel({
   useEffect(() => {
     const updateRadius = () => {
       const w = window.innerWidth;
-      if (w < 640) radiusRef.current = 430;
-      else if (w < 1024) radiusRef.current = 690;
-      else radiusRef.current = 960;
+      if (w < 640) radiusRef.current = 420;
+      else if (w < 1024) radiusRef.current = 660;
+      else radiusRef.current = 920;
     };
     updateRadius();
     window.addEventListener("resize", updateRadius);
@@ -65,7 +67,6 @@ export function CylinderWorksCarousel({
     const tick = () => {
       rafId = requestAnimationFrame(tick);
 
-      // Compute scroll progress through the sticky #works runway (0 -> 1 spins 5 steps = 300 deg)
       const sec = sectionRef.current;
       if (sec) {
         const rect = sec.getBoundingClientRect();
@@ -82,12 +83,10 @@ export function CylinderWorksCarousel({
       const angle = curAngleRef.current;
       const radius = radiusRef.current;
 
-      // Update cylinder 3D transform (subtle upward tilt + Z pullback so front card sits at crisp 1:1 scale)
       if (cylinderRef.current) {
-        cylinderRef.current.style.transform = `translateZ(-${radius}px) rotateX(-5.5deg) rotateY(${-angle.toFixed(3)}deg)`;
+        cylinderRef.current.style.transform = `translateZ(-${radius}px) rotateX(-5deg) rotateY(${-angle.toFixed(3)}deg)`;
       }
 
-      // Per-card opacity & depth polish so flanking cards stay legible and distant cards fade cleanly
       let closestIdx = 0;
       let closestDist = 999;
 
@@ -114,7 +113,7 @@ export function CylinderWorksCarousel({
       if (closestIdx !== lastActiveRef.current) {
         lastActiveRef.current = closestIdx;
         setActiveIndex(closestIdx);
-        onActiveChangeRef.current(PROJECTS[closestIdx]);
+        onActiveChangeRef.current(PROJECTS[closestIdx], closestIdx);
       }
     };
 
@@ -168,14 +167,25 @@ export function CylinderWorksCarousel({
       ref={sectionRef}
       className="relative h-[280vh] w-full"
     >
-      <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden pt-20 pb-8">
+      <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden pb-6 pt-20">
         {/* Clean Editorial Header */}
-        <div className="mx-auto flex w-full max-w-[1320px] items-end justify-between gap-6 px-6 sm:px-10">
+        <div
+          className={`relative z-20 mx-auto flex w-full max-w-[1320px] shrink-0 items-end justify-between gap-6 px-6 sm:px-10 ${
+            isBuilding
+              ? "outline outline-1 outline-dashed outline-[#E5A49F]/50 outline-offset-4"
+              : ""
+          }`}
+        >
+          {isBuilding && (
+            <span className="pointer-events-none absolute -top-5 left-6 rounded bg-[#E5A49F] px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506] sm:left-10">
+              Works / 3D Cylinder Stage
+            </span>
+          )}
           <div>
             <p className="text-xs tracking-[0.18em] text-[#A89A9D] uppercase">
               Selected Works · {activeProject.index} / 0{COUNT}
             </p>
-            <h2 className="mt-1.5 text-3xl font-normal tracking-[-0.03em] text-[#F5F5F7] sm:text-5xl">
+            <h2 className="mt-1 text-2xl font-normal tracking-[-0.03em] text-[#F5F5F7] sm:text-4xl lg:text-5xl">
               Projects &amp;{" "}
               <span className="font-editorial italic text-[#F2CFCB]">
                 Research
@@ -187,7 +197,7 @@ export function CylinderWorksCarousel({
             <button
               type="button"
               onClick={() => onSelectProject(activeProject)}
-              className="mr-2 hidden items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#070709]/85 px-3.5 py-1.5 text-xs text-[#E6C2BF] transition-colors hover:border-white/35 hover:text-white md:inline-flex"
+              className="mr-1 hidden items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#070709]/85 px-3.5 py-1.5 text-xs text-[#E6C2BF] transition-colors hover:border-white/35 hover:text-white md:inline-flex"
             >
               Inspect details
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -211,20 +221,20 @@ export function CylinderWorksCarousel({
           </div>
         </div>
 
-        {/* 3D Tilted Cylinder Viewport */}
+        {/* 3D Tilted Cylinder Viewport — strictly clipped & sized to never collide with bottom strip */}
         <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-          className={`relative mx-auto flex w-full flex-1 items-center justify-center select-none ${
+          className={`relative z-10 mx-auto my-2 flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden select-none transition-all duration-700 ${
             isDragging ? "cursor-grabbing" : "cursor-grab"
-          }`}
-          style={{ perspective: "1450px", perspectiveOrigin: "50% 48%" }}
+          } ${isBuilt || isBuilding ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
+          style={{ perspective: "1450px", perspectiveOrigin: "50% 45%" }}
         >
           <div
             ref={cylinderRef}
-            className="relative flex h-[340px] w-[300px] items-center justify-center sm:h-[390px] sm:w-[430px] lg:h-[420px] lg:w-[510px]"
+            className="relative flex h-[min(365px,46vh)] w-[min(470px,80vw)] items-center justify-center"
             style={{ transformStyle: "preserve-3d" }}
           >
             {PROJECTS.map((project, idx) => {
@@ -247,20 +257,22 @@ export function CylinderWorksCarousel({
                   }}
                 >
                   <article
-                    className={`flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-[#0A090C]/95 shadow-[0_28px_80px_rgba(0,0,0,0.78)] transition-colors duration-300 ${
-                      isFront
-                        ? "border-white/[0.24]"
-                        : "border-white/[0.09] hover:border-white/[0.18]"
+                    className={`flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-[#0A090C]/95 shadow-[0_24px_65px_rgba(0,0,0,0.78)] transition-colors duration-300 ${
+                      isFront && isBuilding
+                        ? "border-[#E5A49F] ring-1 ring-dashed ring-[#E5A49F]/70"
+                        : isFront
+                          ? "border-white/[0.24]"
+                          : "border-white/[0.09] hover:border-white/[0.18]"
                     }`}
                   >
                     {/* Realistic Browser Header */}
-                    <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#121014] px-3.5 py-2.5">
+                    <div className="flex shrink-0 items-center justify-between border-b border-white/[0.07] bg-[#121014] px-3.5 py-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-white/[0.14]" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-white/[0.14]" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-white/[0.14]" />
+                        <span className="h-2 w-2 rounded-full bg-white/[0.14]" />
+                        <span className="h-2 w-2 rounded-full bg-white/[0.14]" />
+                        <span className="h-2 w-2 rounded-full bg-white/[0.14]" />
                       </div>
-                      <span className="font-mono-quiet truncate px-3 text-[11px] text-[#8E8689]">
+                      <span className="font-mono-quiet truncate px-3 text-[10px] text-[#8E8689]">
                         {project.displayUrl}
                       </span>
                       <span className="font-mono-quiet text-[10px] text-[#B8A8AA]">
@@ -269,7 +281,7 @@ export function CylinderWorksCarousel({
                     </div>
 
                     {/* Real Live Website Screenshot */}
-                    <div className="relative flex-1 overflow-hidden bg-[#070709]">
+                    <div className="relative min-h-0 flex-1 overflow-hidden bg-[#070709]">
                       <img
                         src={project.previewImage}
                         alt={`${project.title} preview`}
@@ -279,10 +291,10 @@ export function CylinderWorksCarousel({
                     </div>
 
                     {/* Card Caption Bar */}
-                    <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] bg-[#0B0A0D] px-4 py-3.5">
+                    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/[0.07] bg-[#0B0A0D] px-4 py-2.5">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className="truncate text-base font-medium tracking-[-0.015em] text-[#F5F5F7] sm:text-lg">
+                          <h3 className="truncate text-sm font-medium tracking-[-0.015em] text-[#F5F5F7] sm:text-base">
                             {project.title}
                           </h3>
                           {project.metric && (
@@ -291,7 +303,7 @@ export function CylinderWorksCarousel({
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[#9C9497]">
+                        <p className="mt-0.5 truncate text-[11px] text-[#9C9497]">
                           {project.tagline}
                         </p>
                       </div>
@@ -303,7 +315,7 @@ export function CylinderWorksCarousel({
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 rounded-full bg-[#F5F5F7] px-3 py-1.5 text-[11px] font-medium text-[#050506] transition-opacity hover:opacity-85"
+                            className="inline-flex items-center gap-1 rounded-full bg-[#F5F5F7] px-2.5 py-1 text-[11px] font-medium text-[#050506] transition-opacity hover:opacity-85"
                           >
                             Live
                             <ArrowUpRight className="h-3 w-3" />
@@ -330,9 +342,9 @@ export function CylinderWorksCarousel({
           </div>
         </div>
 
-        {/* Bottom Minimal Project Selector Strip (mirrors the clean strip in the reference, clear of bottom-right pill) */}
-        <div className="mx-auto flex w-full max-w-[1320px] items-center justify-center px-6 sm:justify-start sm:px-10 sm:pr-48">
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
+        {/* Dedicated Bottom Project Selector Strip — guaranteed clear of 3D cylinder cards */}
+        <div className="relative z-30 mx-auto w-full max-w-[1320px] shrink-0 px-6 pt-2 sm:px-10 sm:pr-48">
+          <div className="inline-flex flex-wrap items-center gap-x-5 gap-y-2 rounded-full border border-white/[0.08] bg-[#070709]/85 px-5 py-2">
             {PROJECTS.map((p, idx) => {
               const active = idx === activeIndex;
               return (
@@ -340,7 +352,7 @@ export function CylinderWorksCarousel({
                   key={p.id}
                   type="button"
                   onClick={() => rotateToIndex(idx)}
-                  className={`relative pb-1 text-xs transition-colors ${
+                  className={`relative pb-0.5 text-xs transition-colors ${
                     active
                       ? "font-medium text-[#F5F5F7]"
                       : "text-[#8A8285] hover:text-[#D4CFD1]"
@@ -351,7 +363,7 @@ export function CylinderWorksCarousel({
                   </span>
                   {p.title}
                   {active && (
-                    <span className="absolute inset-x-0 bottom-0 h-px bg-[#F2CFCB]" />
+                    <span className="absolute inset-x-0 -bottom-0.5 h-px bg-[#F2CFCB]" />
                   )}
                 </button>
               );
