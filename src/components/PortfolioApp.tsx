@@ -2,17 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Lenis from "lenis";
-import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy, RotateCcw } from "lucide-react";
 import { CAPABILITIES, PROJECTS, type Project } from "@/data/projects";
 import { SmoothBrainStage } from "./SmoothBrainStage";
+import { ClipPathIntroReveal } from "./ClipPathIntroReveal";
+import { AgenticBuildOverlay, type BuildStep } from "./AgenticHeroBuild";
 import { BrainDiveHero } from "./BrainDiveHero";
-import { RealWorksShowcase } from "./RealWorksShowcase";
+import { CylinderWorksCarousel } from "./CylinderWorksCarousel";
 import { ProjectModal } from "./ProjectModal";
 
 export function PortfolioApp() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [activeWork, setActiveWork] = useState<Project>(PROJECTS[0]);
   const [copied, setCopied] = useState(false);
+
+  // Intro choreography state: 1) Clip-Path Reveal -> 2) Agentic Build -> 3) Done
+  const [introKey, setIntroKey] = useState(0);
+  const [revealDone, setRevealDone] = useState(false);
+  const [buildStep, setBuildStep] = useState<BuildStep>("idle");
+
   const [stageInfo, setStageInfo] = useState({
     heroDive: 0,
     regionName: "Cerebral Hemispheres",
@@ -25,6 +33,21 @@ export function PortfolioApp() {
     },
     []
   );
+
+  const handleRevealComplete = useCallback(() => {
+    setRevealDone(true);
+  }, []);
+
+  const handleBuildComplete = useCallback(() => {
+    setBuildStep("done");
+  }, []);
+
+  const handleReplayIntro = () => {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    setRevealDone(false);
+    setBuildStep("idle");
+    setIntroKey((k) => k + 1);
+  };
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -72,17 +95,50 @@ export function PortfolioApp() {
     }
   };
 
+  const navVisible = buildStep !== "idle";
+  const navSelected = buildStep === "nav";
+  const badgeVisible = buildStep === "actions" || buildStep === "done";
+
   return (
     <div className="relative min-h-screen bg-[#050506] text-[#F5F5F7]">
+      {/* 1. Opening Clip-Path Aperture Reveal -> unveils the Brain Homepage */}
+      <ClipPathIntroReveal
+        key={`reveal-${introKey}`}
+        onRevealComplete={handleRevealComplete}
+      />
+
+      {/* 2. Agentic Build Cursor Swarm -> assembles Hero UI right after Reveal */}
+      <AgenticBuildOverlay
+        key={`build-${introKey}`}
+        active={revealDone}
+        onStepChange={setBuildStep}
+        onComplete={handleBuildComplete}
+      />
+
       {/* Smooth Dual-Layer HD Studio Brain (Variant B -> Variant C, natural pink, zero blur) */}
       <SmoothBrainStage
         activeWorkTarget={activeWork.brainTarget}
         onStageUpdate={handleStageUpdate}
       />
 
-      {/* Restrained Studio Header */}
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[0.07] bg-[#050506]/85">
-        <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-6 sm:px-10">
+      {/* Restrained Studio Header (assembled first by Layout agent cursor) */}
+      <header
+        className={`fixed inset-x-0 top-0 z-30 border-b border-white/[0.07] bg-[#050506]/85 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          navVisible
+            ? "translate-y-0 opacity-100"
+            : "-translate-y-4 opacity-0"
+        } ${
+          navSelected
+            ? "outline outline-1 outline-dashed outline-[#E5A49F]/70"
+            : ""
+        }`}
+      >
+        <div className="relative mx-auto flex h-16 max-w-[1320px] items-center justify-between px-6 sm:px-10">
+          {navSelected && (
+            <span className="pointer-events-none absolute -bottom-5 left-6 rounded bg-[#E5A49F] px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506] sm:left-10">
+              Header / Nav · 1320 × 64
+            </span>
+          )}
           <a
             href="#home"
             className="text-[15px] font-medium tracking-[-0.02em] text-[#F5F5F7]"
@@ -136,23 +192,25 @@ export function PortfolioApp() {
       {/* Quiet Anatomical Region Indicator (bottom-right, clean & zero blur) */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-5 right-6 z-20 hidden items-center gap-2 rounded-full border border-white/[0.1] bg-[#070709]/90 px-3.5 py-1.5 text-[11px] text-[#C8B9BC] sm:inline-flex"
+        className={`pointer-events-none fixed bottom-5 right-6 z-20 hidden items-center gap-2 rounded-full border border-white/[0.1] bg-[#070709]/90 px-3.5 py-1.5 text-[11px] text-[#C8B9BC] transition-all duration-500 sm:inline-flex ${
+          badgeVisible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+        }`}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-[#DFBAB3]" />
         <span>{stageInfo.regionName}</span>
       </div>
 
       <main className="relative z-10">
-        {/* ACT I: Opening the Living Pink Brain & Diving into Cortex */}
-        <BrainDiveHero heroDive={stageInfo.heroDive} />
+        {/* ACT I: Brain Hero & Smooth Zoom into Cerebral Cortex */}
+        <BrainDiveHero heroDive={stageInfo.heroDive} buildStep={buildStep} />
 
-        {/* ACT II: Selected Works — Camera Jumps Between Cortical Regions on Hover */}
-        <RealWorksShowcase
+        {/* ACT II: 3D Tilted Cylinder Carousel for Works */}
+        <CylinderWorksCarousel
           onSelectProject={setSelectedProject}
           onActiveProjectChange={setActiveWork}
         />
 
-        {/* ACT III: Inside the Corpus Callosum & White Matter — About */}
+        {/* ACT III: Deep Sulcus — About & Capabilities */}
         <section
           id="about"
           className="reveal-section mx-auto max-w-[1320px] px-6 py-24 sm:px-10 sm:py-32"
@@ -201,7 +259,7 @@ export function PortfolioApp() {
           </div>
         </section>
 
-        {/* ACT IV: Whole 3D Brain Exterior Pull-Back — Contact */}
+        {/* ACT IV: Whole Brain Exterior Pull-Back — Contact */}
         <footer
           id="contact"
           className="reveal-section mx-auto flex min-h-[76vh] max-w-[1320px] flex-col justify-end px-6 pb-16 pt-24 sm:px-10"
@@ -250,9 +308,19 @@ export function PortfolioApp() {
               </div>
             </div>
 
-            <div className="mt-14 flex flex-col items-start justify-between gap-2 border-t border-white/[0.08] pt-6 text-xs text-[#837A7D] sm:flex-row sm:items-center">
+            <div className="mt-14 flex flex-col items-start justify-between gap-3 border-t border-white/[0.08] pt-6 text-xs text-[#837A7D] sm:flex-row sm:items-center">
               <span>© {new Date().getFullYear()} Arsen</span>
-              <span className="font-mono-quiet">github.com/arsennysan</span>
+              <div className="flex items-center gap-5">
+                <button
+                  type="button"
+                  onClick={handleReplayIntro}
+                  className="inline-flex items-center gap-1.5 text-[#A39B9E] transition-colors hover:text-white"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Replay intro
+                </button>
+                <span className="font-mono-quiet">github.com/arsennysan</span>
+              </div>
             </div>
           </div>
         </footer>
