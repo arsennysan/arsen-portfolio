@@ -1,335 +1,283 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
-export function AgentPointerSvg({
-  color,
-  label,
-  action,
-}: {
-  color: string;
+interface AgentSpec {
+  id: string;
   label: string;
-  action?: string;
-}) {
-  return (
-    <div className="pointer-events-none flex items-start">
-      <svg
-        width="17"
-        height="19"
-        viewBox="0 0 18 20"
-        fill="none"
-        className="shrink-0 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
-      >
-        <path
-          d="M1.5 1.5L15.5 9.2L9.2 11.2L6.8 17.5L1.5 1.5Z"
-          fill={color}
-          stroke="#050506"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span
-        className="-ml-0.5 mt-3 inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506] shadow-md"
-        style={{ backgroundColor: color }}
-      >
-        <span>{label}</span>
-        {action && <span className="opacity-65">· {action}</span>}
-      </span>
-    </div>
-  );
-}
-
-interface AgentBlockProps {
-  children: ReactNode;
-  /** True once this section's build is triggered */
-  active: boolean;
-  /** Delay before this specific agent grabs and drags this block */
-  delayMs?: number;
-  /** Duration of the physical drag/resize motion */
-  durationMs?: number;
-  agent: string;
   color: string;
-  /** "drag" physically drags & drops block from offset; "resize" stretches from top-left while cursor pulls bottom-right handle */
-  mode?: "drag" | "resize";
-  fromX?: number;
-  fromY?: number;
-  fromRotate?: number;
-  sizeTag?: string;
-  className?: string;
+  /** Spring follow speed (higher = tighter to user mouse, lower = silky trailing flock) */
+  ease: number;
+  /** Base formation offset relative to mouse (px) */
+  offsetX: number;
+  offsetY: number;
+  /** Subtle organic drift frequency & amplitude when mouse pauses */
+  driftSpeed: number;
+  driftAmp: number;
+  phase: number;
 }
 
-/**
- * Physical Agentic Construction Wrapper:
- * When `active` turns true (as the user scrolls into a section), an AI agent cursor
- * literally latches onto this real DOM element with a Figma selection box, 4 corner handles,
- * live dimension readout, and alignment smart-guide—dragging or resizing it smoothly into its
- * final snapped position, then releasing cleanly.
- */
-export function AgentBlock({
-  children,
-  active,
-  delayMs = 0,
-  durationMs = 920,
-  agent,
-  color,
-  mode = "drag",
-  fromX = -90,
-  fromY = 48,
-  fromRotate = -2.2,
-  sizeTag,
-  className = "",
-}: AgentBlockProps) {
-  // 0 = waiting off-position, 1 = actively being dragged/resized by cursor, 2 = snapped guide flash, 3 = released/clean
-  const [stage, setStage] = useState<0 | 1 | 2 | 3>(0);
-
-  useEffect(() => {
-    if (!active) {
-      setStage(0);
-      return;
-    }
-
-    const t1 = window.setTimeout(() => setStage(1), delayMs);
-    const t2 = window.setTimeout(() => setStage(2), delayMs + durationMs);
-    const t3 = window.setTimeout(() => setStage(3), delayMs + durationMs + 420);
-
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-    };
-  }, [active, delayMs, durationMs]);
-
-  const isWaiting = stage === 0;
-  const isMoving = stage === 1;
-  const isSnapped = stage === 2;
-  const showChrome = isMoving || isSnapped;
-
-  const transformValue = isWaiting
-    ? mode === "resize"
-      ? "scale3d(0.76, 0.72, 1)"
-      : `translate3d(${fromX}px, ${fromY}px, 0) rotate(${fromRotate}deg)`
-    : "translate3d(0, 0, 0) rotate(0deg) scale3d(1, 1, 1)";
-
-  return (
-    <div
-      className={`relative ${className}`}
-      style={{
-        transformOrigin: mode === "resize" ? "top left" : "center center",
-        transform: transformValue,
-        opacity: isWaiting ? 0 : 1,
-        transition: `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${Math.round(durationMs * 0.45)}ms ease`,
-      }}
-    >
-      {/* Active Figma Bounding Box + 4 Corner Resize Handles while being dragged/resized */}
-      {showChrome && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-2 z-30 rounded-lg transition-opacity duration-300"
-          style={{
-            border: `1px ${isSnapped ? "solid" : "dashed"} ${color}`,
-            opacity: isSnapped ? 0.55 : 0.95,
-          }}
-        >
-          {/* 4 Figma corner handles */}
-          <span
-            className="absolute -left-1 -top-1 h-2 w-2 bg-white"
-            style={{ border: `1px solid ${color}` }}
-          />
-          <span
-            className="absolute -right-1 -top-1 h-2 w-2 bg-white"
-            style={{ border: `1px solid ${color}` }}
-          />
-          <span
-            className="absolute -bottom-1 -left-1 h-2 w-2 bg-white"
-            style={{ border: `1px solid ${color}` }}
-          />
-          <span
-            className="absolute -bottom-1 -right-1 h-2 w-2 bg-white"
-            style={{ border: `1px solid ${color}` }}
-          />
-
-          {/* Dimension / Snap badge */}
-          {sizeTag && (
-            <span
-              className="absolute -top-5 left-0 rounded px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506]"
-              style={{ backgroundColor: color }}
-            >
-              {isSnapped ? `${sizeTag} · snapped` : sizeTag}
-            </span>
-          )}
-
-          {/* Alignment Smart-Guide Hairline on Snap */}
-          {isSnapped && (
-            <>
-              <span
-                className="absolute -left-[25vw] right-[-25vw] top-0 h-px opacity-45"
-                style={{ backgroundColor: color }}
-              />
-              <span
-                className="absolute bottom-[-18vh] left-0 top-[-18vh] w-px opacity-35"
-                style={{ backgroundColor: color }}
-              />
-            </>
-          )}
-
-          {/* Attached Agent Cursor physically holding the moving corner/handle */}
-          <div
-            className={`absolute z-40 transition-all duration-300 ${
-              mode === "resize"
-                ? "-bottom-2 -right-2"
-                : "-top-1.5 right-6"
-            }`}
-            style={{
-              opacity: isSnapped ? 0 : 1,
-              transform: isSnapped ? "translate(18px, -14px)" : "translate(0, 0)",
-            }}
-          >
-            <AgentPointerSvg
-              color={color}
-              label={agent}
-              action={mode === "resize" ? "resizing" : "dragging"}
-            />
-          </div>
-        </div>
-      )}
-
-      {children}
-    </div>
-  );
-}
-
-interface RoamingSwarmProps {
-  active: boolean;
-  sectionIndex: number; // 0 = Hero, 1 = Works, 2 = About, 3 = Contact
-  contactFinished: boolean;
-}
-
-const ROAMING_AGENTS = [
-  { id: "r1", label: "Grid", color: "#B8C4D4" },
-  { id: "r2", label: "Tokens", color: "#C5B4E3" },
-  { id: "r3", label: "Guides", color: "#E8C5B0" },
+const SWARM_AGENTS: AgentSpec[] = [
+  { id: "layout", label: "Layout", color: "#E5A49F", ease: 0.17, offsetX: 34, offsetY: 26, driftSpeed: 1.5, driftAmp: 7, phase: 0.2 },
+  { id: "type", label: "Type", color: "#F4F4F5", ease: 0.13, offsetX: -54, offsetY: 38, driftSpeed: 1.3, driftAmp: 9, phase: 1.4 },
+  { id: "cortex", label: "Cortex", color: "#D69E98", ease: 0.105, offsetX: 72, offsetY: -28, driftSpeed: 1.15, driftAmp: 11, phase: 2.5 },
+  { id: "grid", label: "Grid", color: "#B8C4D4", ease: 0.088, offsetX: -82, offsetY: -34, driftSpeed: 1.05, driftAmp: 12, phase: 3.6 },
+  { id: "assets", label: "Assets", color: "#E8C5B0", ease: 0.072, offsetX: 108, offsetY: 48, driftSpeed: 0.95, driftAmp: 13, phase: 4.4 },
+  { id: "motion", label: "Motion", color: "#C5B4E3", ease: 0.058, offsetX: -112, offsetY: 72, driftSpeed: 0.85, driftAmp: 14, phase: 5.2 },
+  { id: "copy", label: "Copy", color: "#A9D4C5", ease: 0.048, offsetX: 46, offsetY: 96, driftSpeed: 0.8, driftAmp: 12, phase: 0.9 },
 ];
 
+interface AgentMouseSwarmProps {
+  /** Activates immediately once Clip-Path Reveal finishes */
+  active: boolean;
+}
+
 /**
- * Companion Roaming Agents + Live Marquee Wireframe Drawer:
- * While the individual `AgentBlock` cursors physically drag/resize every UI block,
- * 3 roaming helper agents actively draw live wireframe marquee boxes and measure spacing
- * across the viewport as you scroll—retiring cleanly once Contact is built.
+ * 7-Agent Mouse-Following Multiplayer Swarm:
+ * - Appears immediately after Clip-Path Reveal finishes.
+ * - Continuously follows the user's mouse cursor at 60 FPS with staggered spring physics,
+ *   natural formation spread, and subtle velocity sway from the top of the page all the way
+ *   down to the very bottom (Contact).
+ * - Whenever the mouse hovers any `[data-agent-target]` block (headline, cylinder card,
+ *   About column, Contact button), the lead agent snaps to inspect its corner and renders
+ *   a live crisp Figma dashed bounding box with real pixel dimensions (`W × H`).
  */
-export function AgentSwarmCoordinator({
-  active,
-  sectionIndex,
-  contactFinished,
-}: RoamingSwarmProps) {
-  const [tick, setTick] = useState(0);
+export function AgentMouseSwarm({ active }: AgentMouseSwarmProps) {
+  const cursorRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const highlightRef = useRef<HTMLDivElement>(null);
+  const sizeLabelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (!active || contactFinished) return;
-    const id = window.setInterval(() => {
-      setTick((t) => (t + 1) % 4);
-    }, 1150);
-    return () => window.clearInterval(id);
-  }, [active, contactFinished]);
+    if (!active) return;
 
-  if (!active || contactFinished) return null;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
 
-  const sectionStatus = [
-    "Agents building · Hero layout & display type",
-    "Agents building · Dragging 3D Cylinder Works",
-    "Agents building · Placing About & stack columns",
-    "Agents building · Finalizing Contact & links",
-  ][sectionIndex] ?? "Agents building";
+    // Start agents gracefully entering from the center aperture where Clip-Path Reveal just opened
+    const mouse = { x: w * 0.52, y: h * 0.56, hasMoved: false };
+    let lastScrollY = window.scrollY;
+    let scrollVel = 0;
 
-  // Distinct active marquee & guide coordinates per section + tick
-  const presets: [number, number][][] = [
-    // Hero
-    [
-      [72, 22], [18, 52], [82, 74],
-      [64, 34], [28, 62], [76, 82],
-      [78, 26], [14, 70], [88, 68],
-      [68, 42], [32, 58], [80, 86],
-    ],
-    // Works
-    [
-      [14, 24], [84, 30], [50, 86],
-      [22, 62], [78, 56], [42, 22],
-      [12, 46], [86, 68], [60, 88],
-      [30, 26], [74, 36], [28, 86],
-    ],
-    // About
-    [
-      [12, 26], [54, 48], [86, 64],
-      [38, 34], [68, 68], [20, 72],
-      [48, 28], [82, 46], [32, 66],
-      [18, 40], [60, 74], [88, 56],
-    ],
-    // Contact
-    [
-      [18, 56], [76, 60], [52, 82],
-      [34, 62], [84, 68], [26, 80],
-      [44, 58], [72, 74], [64, 84],
-      [22, 66], [80, 62], [48, 78],
-    ],
-  ];
+    const states = SWARM_AGENTS.map((a, idx) => {
+      const angle = (idx / SWARM_AGENTS.length) * Math.PI * 2;
+      return {
+        x: w * 0.5 + Math.cos(angle) * 240,
+        y: h * 0.5 + Math.sin(angle) * 180,
+        vx: 0,
+        vy: 0,
+      };
+    });
 
-  const sectionCoords = presets[sectionIndex] ?? presets[0];
-  const baseIdx = tick * 3;
-  const c0 = sectionCoords[baseIdx] ?? [20, 30];
-  const c1 = sectionCoords[baseIdx + 1] ?? [75, 45];
-  const c2 = sectionCoords[baseIdx + 2] ?? [50, 80];
-  const coords = [c0, c1, c2];
+    let hoveredRect: DOMRect | null = null;
+    let hoveredTag = "";
+    let lastHitCheck = 0;
 
-  // Live dashed wireframe marquee box drawn by helper agent 0
-  const boxW = 110 + (tick % 3) * 46;
-  const boxH = 54 + ((tick + 1) % 3) * 28;
+    const onPointerMove = (e: PointerEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.hasMoved = true;
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const t = (now - startTime) * 0.001;
+
+      // Track vertical scroll velocity so the trailing swarm feels physical as you scroll down
+      const curScrollY = window.scrollY;
+      const dy = curScrollY - lastScrollY;
+      lastScrollY = curScrollY;
+      scrollVel += (dy - scrollVel) * 0.14;
+
+      // Idle gentle figure-8 if user hasn't touched the mouse yet right after reveal
+      if (!mouse.hasMoved) {
+        mouse.x = window.innerWidth * 0.48 + Math.cos(t * 0.85) * 140;
+        mouse.y = window.innerHeight * 0.54 + Math.sin(t * 1.15) * 70;
+      }
+
+      // Periodically detect hovered [data-agent-target] element (~15Hz — super lightweight)
+      if (now - lastHitCheck > 65) {
+        lastHitCheck = now;
+        const els = document.elementsFromPoint(mouse.x, mouse.y);
+        let found: HTMLElement | null = null;
+        for (let i = 0; i < els.length; i++) {
+          const candidate = (els[i] as HTMLElement).closest?.(
+            "[data-agent-target]"
+          ) as HTMLElement | null;
+          if (candidate) {
+            found = candidate;
+            break;
+          }
+        }
+        if (found) {
+          hoveredRect = found.getBoundingClientRect();
+          hoveredTag = found.dataset.agentTarget || "Frame";
+        } else {
+          hoveredRect = null;
+          hoveredTag = "";
+        }
+      }
+
+      // Update live Figma hover selection box around the element under the mouse
+      const box = highlightRef.current;
+      if (box) {
+        if (hoveredRect && hoveredRect.width > 16 && hoveredRect.height > 16) {
+          box.style.opacity = "1";
+          box.style.transform = `translate3d(${(hoveredRect.left - 6).toFixed(1)}px, ${(hoveredRect.top - 6).toFixed(1)}px, 0)`;
+          box.style.width = `${(hoveredRect.width + 12).toFixed(1)}px`;
+          box.style.height = `${(hoveredRect.height + 12).toFixed(1)}px`;
+          if (sizeLabelRef.current) {
+            sizeLabelRef.current.textContent = `${hoveredTag} · ${Math.round(hoveredRect.width)} × ${Math.round(hoveredRect.height)}`;
+          }
+        } else {
+          box.style.opacity = "0";
+        }
+      }
+
+      // Update all 7 agent cursors following the user's mouse with staggered spring physics
+      for (let i = 0; i < SWARM_AGENTS.length; i++) {
+        const spec = SWARM_AGENTS[i];
+        const st = states[i];
+
+        let targetX =
+          mouse.x +
+          spec.offsetX +
+          Math.cos(t * spec.driftSpeed + spec.phase) * spec.driftAmp;
+        let targetY =
+          mouse.y +
+          spec.offsetY +
+          Math.sin(t * spec.driftSpeed * 1.15 + spec.phase) * spec.driftAmp -
+          Math.max(-36, Math.min(36, scrollVel * (0.45 + i * 0.12)));
+
+        // When hovering an interactive target block, Agent 0 (Layout) & Agent 1 (Type)
+        // snap neatly to inspect its corners while Agents 2..6 flock behind the mouse!
+        if (hoveredRect && i === 0) {
+          targetX = hoveredRect.right + 4;
+          targetY = hoveredRect.top - 4;
+        } else if (hoveredRect && i === 1) {
+          targetX = hoveredRect.left - 8;
+          targetY = hoveredRect.bottom + 4;
+        }
+
+        // Clamp comfortably inside viewport bounds so cursors never clip off-screen
+        targetX = Math.max(12, Math.min(window.innerWidth - 68, targetX));
+        targetY = Math.max(12, Math.min(window.innerHeight - 36, targetY));
+
+        const dx = targetX - st.x;
+        const dY = targetY - st.y;
+        st.x += dx * spec.ease;
+        st.y += dY * spec.ease;
+
+        // Subtle organic bank/tilt proportional to horizontal speed
+        const tilt = Math.max(-14, Math.min(14, dx * 0.12));
+
+        const el = cursorRefs.current[i];
+        if (el) {
+          el.style.transform = `translate3d(${st.x.toFixed(1)}px, ${st.y.toFixed(1)}px, 0) rotate(${tilt.toFixed(1)}deg)`;
+        }
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", onPointerMove);
+    };
+  }, [active]);
+
+  if (!active) return null;
 
   return (
     <div
       className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
       aria-hidden="true"
     >
-      {/* Live Wireframe Marquee Box being sketched by Grid agent */}
+      {/* Live Figma Selection Frame that follows whichever block your mouse inspects */}
       <div
-        className="absolute left-0 top-0 rounded-md border border-dashed border-[#B8C4D4]/45 bg-[#B8C4D4]/[0.03]"
-        style={{
-          width: `${boxW}px`,
-          height: `${boxH}px`,
-          transform: `translate3d(calc(${c0[0]}vw - ${boxW}px), calc(${c0[1]}vh - ${boxH}px), 0)`,
-          transition:
-            "transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), width 0.7s ease, height 0.7s ease",
-        }}
+        ref={highlightRef}
+        className="absolute left-0 top-0 rounded-lg border border-dashed border-[#E5A49F]/70 transition-opacity duration-200"
+        style={{ opacity: 0 }}
       >
-        <span className="absolute -top-4 left-0 font-mono-quiet text-[9px] text-[#B8C4D4]/80">
-          {boxW} × {boxH}
-        </span>
+        <span className="absolute -left-1 -top-1 h-2 w-2 border border-[#E5A49F] bg-white" />
+        <span className="absolute -right-1 -top-1 h-2 w-2 border border-[#E5A49F] bg-white" />
+        <span className="absolute -bottom-1 -left-1 h-2 w-2 border border-[#E5A49F] bg-white" />
+        <span className="absolute -bottom-1 -right-1 h-2 w-2 border border-[#E5A49F] bg-white" />
+        <span
+          ref={sizeLabelRef}
+          className="absolute -top-5 left-0 whitespace-nowrap rounded bg-[#E5A49F] px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506]"
+        />
       </div>
 
-      {/* 3 Roaming Helper Agent Cursors */}
-      {ROAMING_AGENTS.map((agent, i) => {
-        const [x, y] = coords[i];
-        return (
-          <div
-            key={agent.id}
-            className="absolute left-0 top-0"
-            style={{
-              transform: `translate3d(${x}vw, ${y}vh, 0)`,
-              transition: `transform ${0.78 + i * 0.14}s cubic-bezier(0.22, 1, 0.36, 1)`,
-            }}
-          >
-            <AgentPointerSvg
-              color={agent.color}
-              label={agent.label}
-              action={i === 0 ? "framing" : i === 1 ? "styling" : "aligning"}
-            />
+      {/* 7 Living Multiplayer Agent Cursors following the mouse from top to bottom */}
+      {SWARM_AGENTS.map((agent, idx) => (
+        <div
+          key={agent.id}
+          ref={(el) => {
+            cursorRefs.current[idx] = el;
+          }}
+          className="absolute left-0 top-0 will-change-transform"
+          style={{ transform: "translate3d(-100px, -100px, 0)" }}
+        >
+          <div className="flex items-start">
+            <svg
+              width="17"
+              height="19"
+              viewBox="0 0 18 20"
+              fill="none"
+              className="shrink-0 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
+            >
+              <path
+                d="M1.5 1.5L15.5 9.2L9.2 11.2L6.8 17.5L1.5 1.5Z"
+                fill={agent.color}
+                stroke="#050506"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span
+              className="-ml-0.5 mt-3 inline-block whitespace-nowrap rounded px-1.5 py-0.5 font-mono-quiet text-[9px] font-medium text-[#050506] shadow-md"
+              style={{ backgroundColor: agent.color }}
+            >
+              {agent.label}
+            </span>
           </div>
-        );
-      })}
+        </div>
+      ))}
+    </div>
+  );
+}
 
-      {/* Compact live build progress bar under top header */}
-      <div className="absolute left-1/2 top-[74px] -translate-x-1/2 rounded-full border border-white/[0.12] bg-[#0A0A0D]/90 px-3.5 py-1 font-mono-quiet text-[10px] text-[#E4E4E7] shadow-lg">
-        <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#E5A49F]" />
-        {sectionStatus}
-      </div>
+/**
+ * Clean lightweight reveal wrapper that also registers the block as an inspectable
+ * target (`data-agent-target`) for the mouse-following agent swarm.
+ */
+export function AgentBlock({
+  children,
+  active,
+  delayMs = 0,
+  sizeTag,
+  className = "",
+}: {
+  children: ReactNode;
+  active: boolean;
+  delayMs?: number;
+  sizeTag?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      data-agent-target={sizeTag}
+      className={`transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        active ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
+      } ${className}`}
+      style={{ transitionDelay: `${delayMs}ms` }}
+    >
+      {children}
     </div>
   );
 }

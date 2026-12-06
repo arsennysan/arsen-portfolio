@@ -24,7 +24,7 @@ export function BrainDiveHero({ heroDive, buildActive }: BrainDiveHeroProps) {
           style={{ opacity: buildActive ? introOpacity : 0 }}
         />
 
-        {/* Layer 1: Hero elements physically dragged & resized into place by agent cursors */}
+        {/* Layer 1: Clean Hero Typography */}
         <div
           className="relative z-10 mx-auto flex h-full max-w-[1320px] flex-col justify-end px-6 pb-14 sm:px-10 sm:pb-16"
           style={{
@@ -35,15 +35,7 @@ export function BrainDiveHero({ heroDive, buildActive }: BrainDiveHeroProps) {
         >
           <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
             <div className="max-w-xl">
-              <AgentBlock
-                active={buildActive}
-                delayMs={260}
-                durationMs={950}
-                agent="Type"
-                color="#F4F4F5"
-                mode="resize"
-                sizeTag="Display · 576 × 132"
-              >
+              <AgentBlock active={buildActive} delayMs={80} sizeTag="Hero / Display">
                 <p className="mb-3 text-xs tracking-[0.18em] text-[#A89A9D] uppercase">
                   Arsen — Bioinformatics &amp; Software
                 </p>
@@ -58,15 +50,8 @@ export function BrainDiveHero({ heroDive, buildActive }: BrainDiveHeroProps) {
 
               <AgentBlock
                 active={buildActive}
-                delayMs={620}
-                durationMs={920}
-                agent="Copy"
-                color="#A9D4C5"
-                mode="drag"
-                fromX={-110}
-                fromY={34}
-                fromRotate={-2.5}
-                sizeTag="Bio · 448 × 72"
+                delayMs={220}
+                sizeTag="Hero / Bio"
                 className="mt-4 max-w-md"
               >
                 <p className="text-sm leading-relaxed text-[#B8B0B2] sm:text-[15px]">
@@ -76,18 +61,7 @@ export function BrainDiveHero({ heroDive, buildActive }: BrainDiveHeroProps) {
               </AgentBlock>
             </div>
 
-            <AgentBlock
-              active={buildActive}
-              delayMs={900}
-              durationMs={880}
-              agent="Cortex"
-              color="#E5A49F"
-              mode="drag"
-              fromX={125}
-              fromY={32}
-              fromRotate={2.4}
-              sizeTag="CTA · 260 × 28"
-            >
+            <AgentBlock active={buildActive} delayMs={320} sizeTag="Hero / Actions">
               <div className="flex items-center gap-6 text-xs text-[#9C9497]">
                 <a
                   href="#works"
