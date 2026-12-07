@@ -23,7 +23,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -31,31 +31,38 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#0B0B0E] p-6 shadow-2xl sm:p-8"
+        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/25 bg-black p-5 font-mono-quiet sm:p-7"
       >
-        <button
-          onClick={onClose}
-          aria-label="Close modal"
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.1] text-[#8E8E93] transition-colors hover:border-white/30 hover:text-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
-
-        <div className="flex items-center gap-2.5 text-xs text-[#8E8E93]">
-          <span className="font-mono-quiet">{project.index}</span>
-          <span>·</span>
-          <span>{project.categoryLabel}</span>
-          <span>·</span>
-          <span className="font-mono-quiet">{project.year}</span>
+        <div className="mb-4 flex items-center justify-between border-b border-white/15 pb-3 text-xs">
+          <div className="flex items-center gap-2 text-white/60">
+            <span className="bg-white px-1.5 py-0.5 font-semibold text-black">
+              {project.index}
+            </span>
+            <span>~/works/{project.id}</span>
+            <span className="text-white/30">·</span>
+            <span>{project.commitHash}</span>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close modal"
+            className="flex h-7 w-7 items-center justify-center border border-white/20 text-white/70 transition-colors hover:border-white hover:bg-white hover:text-black"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
 
-        <h2 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-[#F5F5F7]">
-          {project.title}
-        </h2>
-        <p className="mt-1.5 text-sm text-[#A1A1AA]">{project.tagline}</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-semibold text-white sm:text-2xl">
+            {project.title}
+          </h2>
+          <span className="text-xs text-white/50">
+            [{project.categoryLabel}] · {project.year}
+          </span>
+        </div>
+        <p className="mt-1.5 text-xs text-white/65">{project.tagline}</p>
 
-        {/* Real Project Screenshot */}
-        <div className="mt-6 overflow-hidden rounded-xl border border-white/[0.09] bg-[#070709]">
+        {/* Real Project Screenshot in full crisp color */}
+        <div className="mt-5 overflow-hidden border border-white/20 bg-black">
           <img
             src={project.previewImage}
             alt={`${project.title} screenshot`}
@@ -63,37 +70,44 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           />
         </div>
 
-        <p className="mt-6 text-sm leading-relaxed text-[#D4D4D8] sm:text-[15px]">
+        <p className="mt-5 text-xs leading-relaxed text-white/80 sm:text-[13px]">
           {project.description}
         </p>
 
-        <div className="mt-6 border-t border-white/[0.08] pt-5">
-          <p className="text-xs tracking-[0.14em] text-[#6E6E73] uppercase">
-            Highlights
+        <div className="mt-5 border-t border-white/15 pt-4">
+          <p className="text-[10px] tracking-[0.18em] text-white/45 uppercase">
+            $ cat highlights.txt
           </p>
-          <ul className="mt-3 space-y-2 text-sm text-[#B4B4BA]">
+          <ul className="mt-2.5 space-y-1.5 text-xs text-white/75">
             {project.highlights.map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-white/50" />
+              <li key={item} className="flex items-start gap-2">
+                <span className="text-white/40">&gt;</span>
                 <span>{item}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="mt-6 font-mono-quiet text-xs text-[#6E6E73]">
-          {project.stack.join("  /  ")}
-        </p>
+        <div className="mt-5 flex flex-wrap gap-1.5">
+          {project.stack.map((tech) => (
+            <span
+              key={tech}
+              className="border border-white/15 px-2 py-0.5 text-[10px] text-white/65"
+            >
+              {tech}
+            </span>
+          ))}
+        </div>
 
-        <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/15 pt-4 text-xs">
           {project.liveUrl && (
             <a
               href={project.liveUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-5 py-2.5 text-xs font-medium text-[#050506] transition-opacity hover:opacity-85"
+              className="inline-flex items-center gap-1.5 bg-white px-4 py-2 font-semibold text-black transition-opacity hover:opacity-85"
             >
-              Visit live site
+              open live site
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           )}
@@ -102,12 +116,13 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               href={project.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.15] px-5 py-2.5 text-xs text-[#E4E4E7] transition-colors hover:border-white/35"
+              className="inline-flex items-center gap-1.5 border border-white/25 px-4 py-2 text-white/85 transition-colors hover:border-white hover:text-white"
             >
               <Github className="h-3.5 w-3.5" />
-              View source on GitHub
+              github source
             </a>
           )}
+          <span className="ml-auto text-[10px] text-white/40">[esc] close</span>
         </div>
       </div>
     </div>

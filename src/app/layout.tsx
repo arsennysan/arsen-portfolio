@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Arsen — Computational Biology & Software",
+  title: "arsen.bio — Computational Biology & Software",
   description:
-    "Selected works by Arsen (arsennysan): bioinformatics platforms, pan-cancer machine learning, neural simulations, and web software.",
+    "Interactive terminal portfolio of Arsen (arsennysan): bioinformatics, TCGA pan-cancer ML, genomic platforms, and AI systems.",
 };
 
 export default function RootLayout({
@@ -22,11 +22,11 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#050506] text-[#F5F5F7] antialiased selection:bg-white/20 selection:text-white">
+      <body className="bg-black text-[#E8E8E8] antialiased selection:bg-white selection:text-black">
         {children}
       </body>
     </html>

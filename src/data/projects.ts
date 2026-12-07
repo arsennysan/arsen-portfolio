@@ -1,5 +1,3 @@
-import type { BrainViewTarget } from "@/components/SmoothBrainStage";
-
 export type ProjectCategory = "all" | "bioinformatics" | "ai-edtech";
 
 export interface Project {
@@ -19,7 +17,7 @@ export interface Project {
   isPrivate?: boolean;
   previewImage: string;
   metric?: string;
-  brainTarget: BrainViewTarget;
+  commitHash: string;
 }
 
 export const PROJECTS: Project[] = [
@@ -36,20 +34,15 @@ export const PROJECTS: Project[] = [
       "Trilingual Gemini research summaries (EN / RU / KZ)",
     ],
     category: "bioinformatics",
-    categoryLabel: "Bioinformatics",
+    categoryLabel: "bioinformatics",
     year: "2026",
     stack: ["JavaScript", "AlphaFold", "ClinVar", "GTEx", "UniProt", "Gemini"],
     liveUrl: "https://gene-dossier.vercel.app",
     displayUrl: "gene-dossier.vercel.app",
     githubUrl: "https://github.com/arsennysan/gene-dossier",
     previewImage: "/previews/gene-dossier.png",
-    metric: "8 Databases",
-    brainTarget: {
-      name: "Prefrontal Cortex",
-      tx: 6.5,
-      ty: 4.5,
-      scale: 1.24,
-    },
+    metric: "8 APIs",
+    commitHash: "a84f2c1",
   },
   {
     id: "oncotype-expr",
@@ -64,19 +57,14 @@ export const PROJECTS: Project[] = [
       "Validated on external CPTAC-3 and MET500 metastatic mixtures",
     ],
     category: "bioinformatics",
-    categoryLabel: "Bioinformatics",
+    categoryLabel: "bioinformatics",
     year: "2026",
     stack: ["Python", "scikit-learn", "TCGA RNA-seq", "SHAP", "UMAP"],
     displayUrl: "github.com/arsennysan/oncotype-expr",
     githubUrl: "https://github.com/arsennysan/oncotype-expr",
     previewImage: "/previews/oncotype-expr.png",
-    metric: "0.95 Macro-F1",
-    brainTarget: {
-      name: "Temporal Sulcus",
-      tx: -7.0,
-      ty: -5.0,
-      scale: 1.32,
-    },
+    metric: "0.95 F1",
+    commitHash: "c31e9b4",
   },
   {
     id: "plates",
@@ -91,19 +79,14 @@ export const PROJECTS: Project[] = [
       "Clean statistical workflow from raw CSV to manuscript figures",
     ],
     category: "bioinformatics",
-    categoryLabel: "Bioinformatics",
+    categoryLabel: "bioinformatics",
     year: "2026",
     stack: ["Python", "Bio-Statistics", "DESeq2 / edgeR", "Visualization"],
-    displayUrl: "plates · local bio-stat suite",
+    displayUrl: "plates · bio-stat suite",
     isPrivate: true,
     previewImage: "/previews/plates.png",
-    metric: "Publication Figures",
-    brainTarget: {
-      name: "Parietal Gyrus",
-      tx: 2.0,
-      ty: 7.0,
-      scale: 1.28,
-    },
+    metric: "DESeq2",
+    commitHash: "f07d4a8",
   },
   {
     id: "enu-academai",
@@ -118,20 +101,15 @@ export const PROJECTS: Project[] = [
       "Built on TypeScript and modern full-stack web architecture",
     ],
     category: "ai-edtech",
-    categoryLabel: "AI & Education",
+    categoryLabel: "ai-edtech",
     year: "2026",
     stack: ["TypeScript", "Next.js", "RAG", "LLM"],
     liveUrl: "https://enu-academai.vercel.app",
     displayUrl: "enu-academai.vercel.app",
     isPrivate: true,
     previewImage: "/previews/enu-academai.png",
-    metric: "RAG Tutor",
-    brainTarget: {
-      name: "Broca’s Area",
-      tx: 8.0,
-      ty: -4.0,
-      scale: 1.36,
-    },
+    metric: "RAG",
+    commitHash: "9d2a11e",
   },
   {
     id: "bioreact-plus",
@@ -146,20 +124,15 @@ export const PROJECTS: Project[] = [
       "Full bilingual Kazakh and English curriculum",
     ],
     category: "ai-edtech",
-    categoryLabel: "AI & Education",
+    categoryLabel: "ai-edtech",
     year: "2026",
     stack: ["JavaScript", "Virtual Labs", "EdTech", "KZ / EN"],
     liveUrl: "https://bioreact-plus.vercel.app",
     displayUrl: "bioreact-plus.vercel.app",
     isPrivate: true,
     previewImage: "/previews/bioreact-plus.png",
-    metric: "100 Lectures",
-    brainTarget: {
-      name: "Central Fissure",
-      tx: 0.0,
-      ty: 0.0,
-      scale: 1.4,
-    },
+    metric: "100 Labs",
+    commitHash: "5e8c03d",
   },
   {
     id: "sanaly",
@@ -174,49 +147,23 @@ export const PROJECTS: Project[] = [
       "Calm, distraction-free student reading experience",
     ],
     category: "ai-edtech",
-    categoryLabel: "AI & Education",
+    categoryLabel: "ai-edtech",
     year: "2026",
     stack: ["Next.js 16", "TypeScript", "Tailwind CSS"],
     liveUrl: "https://himklass-v2.vercel.app",
     displayUrl: "himklass-v2.vercel.app",
     isPrivate: true,
     previewImage: "/previews/sanaly.png",
-    metric: "Next.js 16",
-    brainTarget: {
-      name: "Occipital Cortex",
-      tx: -8.0,
-      ty: 5.5,
-      scale: 1.3,
-    },
+    metric: "Next 16",
+    commitHash: "e19b77c",
   },
 ];
 
-export const CAPABILITIES = [
-  {
-    title: "Computational Biology",
-    items: [
-      "TCGA RNA-seq & pan-cancer ML",
-      "Differential expression (DESeq2 / edgeR)",
-      "Genomic APIs (AlphaFold, ClinVar, GTEx, UniProt)",
-      "Publication-grade statistical graphics",
-    ],
-  },
-  {
-    title: "Software & Web Engineering",
-    items: [
-      "TypeScript, Next.js & React",
-      "Interactive data & scientific visualization",
-      "High-frame-rate motion & camera choreography",
-      "Supabase, PostgreSQL & Vercel deployments",
-    ],
-  },
-  {
-    title: "Applied AI & Education",
-    items: [
-      "Domain-grounded RAG systems",
-      "Multilingual research assistants (EN / RU / KZ)",
-      "Virtual science laboratories",
-      "Bilingual ed-tech platforms",
-    ],
-  },
+export const STACK_BARS = [
+  { name: "python / tcga ml", level: 10, domain: "bioinformatics", usedIn: ["Oncotype-Expr", "Plates"] },
+  { name: "genomic apis (8+)", level: 10, domain: "bioinformatics", usedIn: ["Gene Dossier", "Plates"] },
+  { name: "typescript / next.js", level: 9, domain: "frontend", usedIn: ["ENU AcademAI", "Sanaly"] },
+  { name: "rag / gemini llm", level: 9, domain: "ai-edtech", usedIn: ["Gene Dossier", "ENU AcademAI"] },
+  { name: "deseq2 / bio-stats", level: 9, domain: "bioinformatics", usedIn: ["Plates", "Oncotype-Expr"] },
+  { name: "interactive web / ui", level: 8, domain: "frontend", usedIn: ["Bioreact Plus", "Sanaly"] },
 ];
